@@ -30,7 +30,9 @@ class ScreenshotKeywords(LibraryComponent):
         width: int = 600,
         filename_prefix: str = "screenshot",
         img: bool = False,
+        keep_html: bool = False,
         browser: str = "chrome",
+        disable_logging: bool = False
     ) -> str:
         """Generate a screenshot of the IBM 3270 Mainframe in a html or png format. The
         default folder is the log folder of RobotFramework, if you want change see the `Set Screenshot Folder`.
@@ -39,17 +41,20 @@ class ScreenshotKeywords(LibraryComponent):
         can change these values by passing them to the keyword.
 
         Default format is html, but you can change it to png by passing img=${True} to the keyword. Because the html2image
-        module this option only works if chrome is installed in your system.
+        module this option only works if chrome is installed in your system. 
+        By default the html file is removed when the png is generated. To keep both the html and the png, pass keep_html=${True} to the keyword. 
 
         The file name prefix can be set, the default is "screenshot".
 
         The Html2Image compatible browser that should be used for creating a png screenshot can be selected with the `browser` parameter, the default is "chrome".
+        Html2Image generates logging by default. To disable this, pass disable_logging=${False} to the keyword.
 
         The file path is returned.
 
         Example:
             | ${filepath} | Take Screenshot |
             | ${filepath} | Take Screenshot | img=${True} |
+            | ${filepath} | Take Screenshot | img=${True} | keep_html=${False}
             | ${filepath} | Take Screenshot | height=500 | width=700 |
             | ${filepath} | Take Screenshot | browser=edge |
             | Take Screenshot | height=500 | width=700 |
@@ -60,7 +65,7 @@ class ScreenshotKeywords(LibraryComponent):
         self.mf.save_screen(filepath)
         if img:
             try:
-                hti = Html2Image(size=(600, 500), browser=browser)
+                hti = Html2Image(size=(600, 500), browser=browser, disable_logging=disable_logging)
             except Exception as exception:
                 logger.info("\n" + str(exception), also_console=True)
                 raise EnvironmentError(f"Browser {browser} not found, please use argument ${img}=False")
@@ -70,6 +75,7 @@ class ScreenshotKeywords(LibraryComponent):
             img_path = os.path.join(self.img_folder, img_name)
             hti.screenshot(html_file=filepath, save_as=img_name)
             logger.info(f"<img src='{img_path}'>", html=True)
+            if not keep_html: os.remove(filepath)
             return img_path
         else:
             logger.write(
